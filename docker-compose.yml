@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  # 1. The Redis Broker
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+
+  # 2. The FastAPI Web Server
+  web:
+    build: .
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+
+  # 3. The Celery Worker
+  worker:
+    build: .
+    # Runs the celery worker for the 'app.worker' module
+    command: celery -A app.worker.celery_app worker --loglevel=info
+    volumes:
+      - .:/app
+    depends_on:
+      - redis
